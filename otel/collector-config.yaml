@@ -1,0 +1,77 @@
+# OpenTelemetry Collector Configuration
+# Receives OTLP telemetry from Claude Code and exports to Prometheus, Loki, and Tempo
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317  # Claude Code default OTLP endpoint
+      http:
+        endpoint: 0.0.0.0:4318  # Optional HTTP endpoint
+
+processors:
+  batch:
+    timeout: 10s
+    send_batch_size: 1024
+    send_batch_max_size: 2048
+
+  # Add resource attributes to help identify telemetry source
+  resource:
+    attributes:
+      - key: service.name
+        value: claude-code
+        action: upsert
+
+  # Memory limiter to prevent OOM
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+    spike_limit_mib: 128
+
+exporters:
+  # Prometheus exporter - exposes metrics for Prometheus to scrape
+  prometheus:
+    endpoint: "0.0.0.0:9464"
+    namespace: claude_code
+    const_labels:
+      environment: ${env:ENVIRONMENT}
+
+  # Loki exporter - sends logs to Loki
+  loki:
+    endpoint: "http://loki:3100/loki/api/v1/push"
+
+  # Tempo exporter - sends traces to Tempo
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+
+  # Debug exporter - useful for troubleshooting (optional)
+  logging:
+    verbosity: detailed
+    sampling_initial: 5
+    sampling_thereafter: 200
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, batch]
+      exporters: [otlp/tempo, logging]
+
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, batch]
+      exporters: [prometheus, logging]
+
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, batch]
+      exporters: [loki, logging]
+
+  telemetry:
+    logs:
+      level: info
+    metrics:
+      level: detailed
+      address: 0.0.0.0:8888

@@ -1,0 +1,75 @@
+# Tempo Configuration
+# Receives and stores distributed traces from OpenTelemetry Collector
+
+server:
+  http_listen_port: 3200
+  log_level: info
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+ingester:
+  max_block_duration: 5m
+  max_block_bytes: 1048576  # 1MB
+
+compactor:
+  compaction:
+    block_retention: 720h  # 30 days
+
+storage:
+  trace:
+    backend: local
+    local:
+      path: /var/tempo/traces
+    wal:
+      path: /var/tempo/wal
+    pool:
+      max_workers: 100
+      queue_depth: 10000
+
+# Query configuration for better performance
+query_frontend:
+  search:
+    duration_slo: 5s
+    throughput_bytes_slo: 1.073741824e+09  # 1GB
+    max_duration: 0  # unlimited
+  trace_by_id:
+    duration_slo: 5s
+    query_shards: 50
+
+# Metrics generation from traces
+metrics_generator:
+  registry:
+    external_labels:
+      source: tempo
+      environment: ${ENVIRONMENT}
+  storage:
+    path: /var/tempo/generator/wal
+    # remote_write disabled - Prometheus doesn't have remote write receiver enabled
+    # Uncomment and add --web.enable-remote-write-receiver to Prometheus if needed
+    # remote_write:
+    #   - url: http://prometheus:9090/api/v1/write
+    #     send_exemplars: true
+  traces_storage:
+    path: /var/tempo/generator/traces
+  processor:
+    service_graphs:
+      dimensions:
+        - http.method
+        - http.status_code
+    span_metrics:
+      dimensions:
+        - http.method
+        - http.status_code
+        - service.name
+
+# Overrides for per-tenant limits (single tenant mode)
+# Using inline configuration instead of external file
+overrides:
+  metrics_generator_processors: [service-graphs, span-metrics]
