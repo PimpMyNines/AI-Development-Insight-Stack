@@ -1,0 +1,292 @@
+# OpenTelemetry Collector Configuration
+# AI Development Insight Stack - Multi-Tool Telemetry Support
+# Receives OTLP telemetry from multiple AI development tools
+# Supports: Claude Code, GitHub Copilot, OpenAI Codex, and generic OTLP clients
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317  # Primary OTLP endpoint (most efficient)
+      http:
+        endpoint: 0.0.0.0:4318  # Alternative HTTP endpoint (firewall-friendly)
+
+processors:
+  # Memory limiter to prevent OOM - first in pipeline
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+    spike_limit_mib: 128
+
+  # Resource processor - ensures standard attributes exist
+  resource:
+    attributes:
+      # Default service name if not provided
+      - key: service.name
+        value: ai-dev-tool
+        action: insert  # Only insert if not present
+
+      # Add deployment environment from env var
+      - key: deployment.environment
+        value: ${env:ENVIRONMENT}
+        action: upsert
+
+  # Attributes processor - enrichment and standardization
+  attributes:
+    actions:
+      # === Tool Identification ===
+      # Ensure ai.tool.name is lowercase
+      - key: ai.tool.name
+        action: convert
+        converted_type: string
+
+      # Default tool name if not provided (backward compatibility)
+      - key: ai.tool.name
+        value: claude-code
+        action: insert
+
+      # Derive provider from tool name if not explicitly set
+      - key: ai.tool.provider
+        from_attribute: ai.tool.name
+        action: insert
+
+      # === User Attribution ===
+      # Hash user email/ID for privacy (GDPR compliance)
+      - key: user.id
+        action: hash
+
+      # Remove PII from user.name if present
+      - key: user.name
+        action: delete  # Remove to prevent PII exposure
+
+      # === Project/Repository ===
+      # Normalize project names to lowercase
+      - key: project.name
+        action: convert
+        converted_type: string
+
+      # === HTTP Attributes Cleanup ===
+      # Remove user agent to prevent fingerprinting
+      - key: http.user_agent
+        action: delete
+
+      # === Cost Tracking Attributes ===
+      # Ensure cost attributes are numeric
+      - key: ai.cost.input_tokens
+        action: convert
+        converted_type: int
+
+      - key: ai.cost.output_tokens
+        action: convert
+        converted_type: int
+
+      - key: ai.cost.total_cost
+        action: convert
+        converted_type: double
+
+  # Transform processor - advanced attribute manipulation and cost calculation
+  transform:
+    error_mode: ignore  # Don't fail pipeline on transform errors
+    metric_statements:
+      # Calculate total tokens if not provided
+      - context: metric
+        statements:
+          - set(attributes["ai.cost.total_tokens"], attributes["ai.cost.input_tokens"] + attributes["ai.cost.output_tokens"]) where attributes["ai.cost.input_tokens"] != nil and attributes["ai.cost.output_tokens"] != nil and attributes["ai.cost.total_tokens"] == nil
+
+      # Derive tool provider from tool name for common tools
+      - context: metric
+        statements:
+          - set(attributes["ai.tool.provider"], "anthropic") where attributes["ai.tool.name"] == "claude-code" and attributes["ai.tool.provider"] == nil
+          - set(attributes["ai.tool.provider"], "github") where attributes["ai.tool.name"] == "github-copilot" and attributes["ai.tool.provider"] == nil
+          - set(attributes["ai.tool.provider"], "openai") where (attributes["ai.tool.name"] == "openai-codex" or attributes["ai.tool.name"] == "chatgpt") and attributes["ai.tool.provider"] == nil
+
+    trace_statements:
+      # Add tool provider to traces
+      - context: span
+        statements:
+          - set(attributes["ai.tool.provider"], "anthropic") where attributes["ai.tool.name"] == "claude-code" and attributes["ai.tool.provider"] == nil
+          - set(attributes["ai.tool.provider"], "github") where attributes["ai.tool.name"] == "github-copilot" and attributes["ai.tool.provider"] == nil
+          - set(attributes["ai.tool.provider"], "openai") where (attributes["ai.tool.name"] == "openai-codex" or attributes["ai.tool.name"] == "chatgpt") and attributes["ai.tool.provider"] == nil
+
+    log_statements:
+      # Add tool provider to logs
+      - context: log
+        statements:
+          - set(attributes["ai.tool.provider"], "anthropic") where attributes["ai.tool.name"] == "claude-code" and attributes["ai.tool.provider"] == nil
+          - set(attributes["ai.tool.provider"], "github") where attributes["ai.tool.name"] == "github-copilot" and attributes["ai.tool.provider"] == nil
+          - set(attributes["ai.tool.provider"], "openai") where (attributes["ai.tool.name"] == "openai-codex" or attributes["ai.tool.name"] == "chatgpt") and attributes["ai.tool.provider"] == nil
+
+  # Filter processor - drop unnecessary spans/logs (optional, for performance)
+  filter:
+    error_mode: ignore
+    traces:
+      span:
+        # Drop health check spans
+        - 'attributes["http.target"] == "/health"'
+        - 'attributes["http.target"] == "/healthz"'
+    logs:
+      log_record:
+        # Drop debug logs in production
+        - 'severity_text == "DEBUG" and resource.attributes["deployment.environment"] == "production"'
+
+  # Batch processor - batches telemetry for efficiency (last in pipeline before export)
+  batch:
+    timeout: 10s
+    send_batch_size: 1024
+    send_batch_max_size: 2048
+
+exporters:
+  # Prometheus exporter - exposes metrics for Prometheus to scrape
+  prometheus:
+    endpoint: "0.0.0.0:9464"
+    namespace: ai_dev_insight  # Updated namespace for multi-tool support
+    const_labels:
+      environment: ${env:ENVIRONMENT}
+      stack_version: "1.0.0"
+    # Enable metric suffixes for better Prometheus compatibility
+    add_metric_suffixes: true
+    # Resource attributes to add as metric labels
+    resource_to_telemetry_conversion:
+      enabled: true
+
+  # Loki exporter - sends logs to Loki
+  loki:
+    endpoint: "http://loki:3100/loki/api/v1/push"
+    labels:
+      # Static labels
+      environment: ${env:ENVIRONMENT}
+      # Dynamic labels from attributes
+      resource:
+        ai.tool.name: "tool"
+        ai.tool.provider: "provider"
+        user.id: "user"
+        project.name: "project"
+    # Tenant ID for multi-tenancy (optional)
+    # tenant_id: "team-a"
+
+  # Tempo exporter - sends traces to Tempo
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true  # Set to false and configure TLS in production
+    # Compression for bandwidth efficiency
+    compression: gzip
+    # Retry configuration
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 300s
+
+  # Debug exporter - useful for troubleshooting (disable in production)
+  logging:
+    verbosity: detailed
+    sampling_initial: 5
+    sampling_thereafter: 200
+
+# Service pipeline configuration
+service:
+  pipelines:
+    # Traces pipeline
+    traces:
+      receivers: [otlp]
+      processors:
+        - memory_limiter
+        - resource
+        - attributes
+        - transform
+        - filter
+        - batch
+      exporters: [otlp/tempo, logging]
+
+    # Metrics pipeline
+    metrics:
+      receivers: [otlp]
+      processors:
+        - memory_limiter
+        - resource
+        - attributes
+        - transform
+        - batch
+      exporters: [prometheus, logging]
+
+    # Logs pipeline
+    logs:
+      receivers: [otlp]
+      processors:
+        - memory_limiter
+        - resource
+        - attributes
+        - transform
+        - filter
+        - batch
+      exporters: [loki, logging]
+
+  # Self-telemetry configuration
+  telemetry:
+    logs:
+      level: info  # debug, info, warn, error
+      development: false
+      encoding: json
+      output_paths:
+        - stdout
+
+    metrics:
+      level: detailed  # none, basic, normal, detailed
+      address: 0.0.0.0:8888  # Prometheus endpoint for collector's own metrics
+
+  # Extensions (optional - for health checks, pprof, etc.)
+  extensions: []
+
+# ==============================================================================
+# Resource Attribute Schema Documentation
+# ==============================================================================
+#
+# Standard attributes that should be sent by AI development tools:
+#
+# === Required Attributes ===
+# service.name: Name of the service (e.g., "ai-dev-tool", "claude-code")
+# ai.tool.name: Name of the AI tool (e.g., "claude-code", "github-copilot", "openai-codex")
+#
+# === Recommended Attributes ===
+# ai.tool.provider: Provider of the tool (e.g., "anthropic", "github", "openai")
+# ai.tool.version: Version of the tool (e.g., "1.0.0")
+# user.id: Unique identifier for the user (will be hashed for privacy)
+# user.team: Team or department of the user
+# project.name: Name of the project/repository
+# project.repository: Full repository path (e.g., "github.com/org/repo")
+# deployment.environment: Environment (e.g., "development", "staging", "production")
+#
+# === Cost Tracking Attributes ===
+# ai.cost.model: Model used (e.g., "claude-3-opus", "gpt-4")
+# ai.cost.input_tokens: Number of input tokens consumed
+# ai.cost.output_tokens: Number of output tokens generated
+# ai.cost.total_cost: Total cost in USD (calculated or actual)
+#
+# === Optional Attributes ===
+# ai.completion.type: Type of completion (e.g., "chat", "code", "embedding")
+# ai.completion.latency_ms: Completion latency in milliseconds
+# ai.request.id: Unique request identifier for tracing
+# session.id: User session identifier
+#
+# ==============================================================================
+# Example Resource Attributes (JSON)
+# ==============================================================================
+#
+# {
+#   "service.name": "claude-code",
+#   "ai.tool.name": "claude-code",
+#   "ai.tool.provider": "anthropic",
+#   "ai.tool.version": "1.5.0",
+#   "user.id": "user@company.com",
+#   "user.team": "engineering",
+#   "project.name": "api-gateway",
+#   "project.repository": "github.com/company/api-gateway",
+#   "deployment.environment": "production",
+#   "ai.cost.model": "claude-3-opus",
+#   "ai.cost.input_tokens": 1500,
+#   "ai.cost.output_tokens": 500,
+#   "ai.cost.total_cost": 0.045
+# }
+#
+# ==============================================================================

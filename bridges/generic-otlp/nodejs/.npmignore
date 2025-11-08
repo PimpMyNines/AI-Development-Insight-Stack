@@ -1,0 +1,32 @@
+# Source files (only ship compiled JS)
+src/
+tsconfig.json
+
+# Development files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Tests
+*.test.ts
+*.spec.ts
+__tests__/
+test/
+coverage/
+
+# Documentation
+docs/
+examples/
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+.travis.yml
+
+# Misc
+.env*
+*.log
+.cache/

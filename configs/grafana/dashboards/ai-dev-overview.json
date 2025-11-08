@@ -73,7 +73,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count(count by (session_id) (claude_code_claude_code_active_time_seconds_total))",
+          "expr": "count(count by (session_id) (ai_dev_insight_active_time_seconds_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}))",
           "refId": "A"
         }
       ],
@@ -139,7 +139,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(claude_code_claude_code_cost_usage_USD_total)",
+          "expr": "sum(ai_dev_insight_cost_usage_USD_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "refId": "A"
         }
       ],
@@ -207,7 +207,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(sum(claude_code_claude_code_token_usage_tokens_total{type=\"cacheRead\"}) / (sum(claude_code_claude_code_token_usage_tokens_total{type=\"input\"}) + sum(claude_code_claude_code_token_usage_tokens_total{type=\"cacheRead\"}))) * 100",
+          "expr": "(sum(ai_dev_insight_token_usage_tokens_total{type=\"cacheRead\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}) / (sum(ai_dev_insight_token_usage_tokens_total{type=\"input\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}) + sum(ai_dev_insight_token_usage_tokens_total{type=\"cacheRead\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}))) * 100",
           "refId": "A"
         }
       ],
@@ -265,12 +265,83 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(claude_code_claude_code_active_time_seconds_total)",
+          "expr": "sum(ai_dev_insight_active_time_seconds_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "refId": "A"
         }
       ],
       "title": "Total Active Time",
       "type": "gauge"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "tooltip": false,
+              "viz": false,
+              "legend": false
+            }
+          },
+          "mappings": [],
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 8,
+      "options": {
+        "displayLabels": [
+          "percent",
+          "name"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "pieType": "pie",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by(ai_tool_name) (increase(ai_dev_insight_request_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}[24h]))",
+          "legendFormat": "{{ai_tool_name}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Tool Distribution (24h)",
+      "type": "piechart"
     },
     {
       "datasource": {
@@ -329,7 +400,7 @@
       "gridPos": {
         "h": 9,
         "w": 12,
-        "x": 0,
+        "x": 12,
         "y": 8
       },
       "id": 5,
@@ -355,7 +426,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (type) (claude_code_claude_code_token_usage_tokens_total)",
+          "expr": "sum by (type) (ai_dev_insight_token_usage_tokens_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "legendFormat": "{{type}}",
           "refId": "A"
         }
@@ -388,8 +459,8 @@
       "gridPos": {
         "h": 9,
         "w": 12,
-        "x": 12,
-        "y": 8
+        "x": 0,
+        "y": 17
       },
       "id": 6,
       "options": {
@@ -424,7 +495,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (model) (claude_code_claude_code_token_usage_tokens_total)",
+          "expr": "sum by (model) (ai_dev_insight_token_usage_tokens_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "legendFormat": "{{model}}",
           "refId": "A"
         }
@@ -502,8 +573,8 @@
       },
       "gridPos": {
         "h": 9,
-        "w": 24,
-        "x": 0,
+        "w": 12,
+        "x": 12,
         "y": 17
       },
       "id": 7,
@@ -532,7 +603,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (session_id, terminal_type) (claude_code_claude_code_cost_usage_USD_total)",
+          "expr": "sum by (session_id, terminal_type) (ai_dev_insight_cost_usage_USD_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "format": "table",
           "instant": true,
           "refId": "A"
@@ -542,7 +613,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (session_id) (claude_code_claude_code_token_usage_tokens_total)",
+          "expr": "sum by (session_id) (ai_dev_insight_token_usage_tokens_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "format": "table",
           "instant": true,
           "refId": "B"
@@ -552,7 +623,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (session_id) (claude_code_claude_code_active_time_seconds_total)",
+          "expr": "sum by (session_id) (ai_dev_insight_active_time_seconds_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "format": "table",
           "instant": true,
           "refId": "C"
@@ -576,7 +647,10 @@
               "instance": true,
               "job": true,
               "service": true,
-              "user_id": true
+              "user_id": true,
+              "ai_tool_name": false,
+              "ai_tool_provider": false,
+              "project_name": false
             },
             "indexByName": {},
             "renameByName": {
@@ -596,11 +670,82 @@
   "schemaVersion": 38,
   "style": "dark",
   "tags": [
-    "claude-code",
+    "ai-tools",
+    "multi-tool",
     "overview"
   ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "allValue": ".*",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(ai_dev_insight_request_total, ai_tool_name)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "AI Tool",
+        "multi": true,
+        "name": "tool",
+        "options": [],
+        "query": {
+          "query": "label_values(ai_dev_insight_request_total, ai_tool_name)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(ai_dev_insight_request_total, user_id)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "User",
+        "multi": true,
+        "name": "user",
+        "options": [],
+        "query": {
+          "query": "label_values(ai_dev_insight_request_total, user_id)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(ai_dev_insight_request_total, project_name)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Project",
+        "multi": true,
+        "name": "project",
+        "options": [],
+        "query": {
+          "query": "label_values(ai_dev_insight_request_total, project_name)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
   },
   "time": {
     "from": "now-24h",
@@ -608,8 +753,9 @@
   },
   "timepicker": {},
   "timezone": "",
-  "title": "Claude Code - Overview",
-  "uid": "claude-code-overview",
+  "title": "AI Development - Overview",
+  "description": "Overview dashboard for monitoring multiple AI development tools including Claude Code, GitHub Copilot, and other AI-powered coding assistants",
+  "uid": "ai-dev-overview",
   "version": 1,
   "weekStart": ""
 }

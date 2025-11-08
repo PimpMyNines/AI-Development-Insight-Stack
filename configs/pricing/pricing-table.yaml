@@ -1,0 +1,238 @@
+# AI Development Insight Stack - Pricing Table
+# Used for cost calculation and tracking across multiple AI tools
+# Last Updated: 2025-01-07
+
+# ==============================================================================
+# Claude Models (Anthropic)
+# ==============================================================================
+claude_models:
+  claude-opus-4:
+    input_price_per_mtok: 15.00    # $15.00 per million input tokens
+    output_price_per_mtok: 75.00   # $75.00 per million output tokens
+    provider: anthropic
+    model_family: claude-4
+
+  claude-sonnet-4:
+    input_price_per_mtok: 3.00     # $3.00 per million input tokens
+    output_price_per_mtok: 15.00   # $15.00 per million output tokens
+    provider: anthropic
+    model_family: claude-4
+
+  claude-sonnet-3-5:
+    input_price_per_mtok: 3.00     # $3.00 per million input tokens
+    output_price_per_mtok: 15.00   # $15.00 per million output tokens
+    provider: anthropic
+    model_family: claude-3
+
+  claude-haiku-3-5:
+    input_price_per_mtok: 0.80     # $0.80 per million input tokens
+    output_price_per_mtok: 4.00    # $4.00 per million output tokens
+    provider: anthropic
+    model_family: claude-3
+
+  claude-opus-3:
+    input_price_per_mtok: 15.00
+    output_price_per_mtok: 75.00
+    provider: anthropic
+    model_family: claude-3
+
+  claude-sonnet-3:
+    input_price_per_mtok: 3.00
+    output_price_per_mtok: 15.00
+    provider: anthropic
+    model_family: claude-3
+
+  claude-haiku-3:
+    input_price_per_mtok: 0.25
+    output_price_per_mtok: 1.25
+    provider: anthropic
+    model_family: claude-3
+
+# ==============================================================================
+# OpenAI Models (GPT, Codex)
+# ==============================================================================
+openai_models:
+  gpt-4-turbo:
+    input_price_per_mtok: 10.00    # $10.00 per million input tokens
+    output_price_per_mtok: 30.00   # $30.00 per million output tokens
+    provider: openai
+    model_family: gpt-4
+
+  gpt-4:
+    input_price_per_mtok: 30.00    # $30.00 per million input tokens
+    output_price_per_mtok: 60.00   # $60.00 per million output tokens
+    provider: openai
+    model_family: gpt-4
+
+  gpt-4-32k:
+    input_price_per_mtok: 60.00    # $60.00 per million input tokens
+    output_price_per_mtok: 120.00  # $120.00 per million output tokens
+    provider: openai
+    model_family: gpt-4
+
+  gpt-3.5-turbo:
+    input_price_per_mtok: 0.50     # $0.50 per million input tokens
+    output_price_per_mtok: 1.50    # $1.50 per million output tokens
+    provider: openai
+    model_family: gpt-3.5
+
+  gpt-3.5-turbo-16k:
+    input_price_per_mtok: 3.00     # $3.00 per million input tokens
+    output_price_per_mtok: 4.00    # $4.00 per million output tokens
+    provider: openai
+    model_family: gpt-3.5
+
+  # Legacy Codex models (if still in use)
+  code-davinci-002:
+    input_price_per_mtok: 0.00     # Free tier or deprecated
+    output_price_per_mtok: 0.00
+    provider: openai
+    model_family: codex
+    deprecated: true
+
+# ==============================================================================
+# GitHub Copilot
+# ==============================================================================
+github_copilot:
+  copilot-individual:
+    monthly_subscription: 10.00    # $10/month flat fee
+    pricing_model: subscription
+    provider: github
+
+  copilot-business:
+    monthly_per_user: 19.00        # $19/user/month
+    pricing_model: subscription
+    provider: github
+
+  copilot-enterprise:
+    monthly_per_user: 39.00        # $39/user/month
+    pricing_model: subscription
+    provider: github
+
+# ==============================================================================
+# Amazon CodeWhisperer (AWS)
+# ==============================================================================
+aws_codewhisperer:
+  codewhisperer-individual:
+    monthly_subscription: 0.00     # Free for individuals
+    pricing_model: subscription
+    provider: aws
+
+  codewhisperer-professional:
+    monthly_per_user: 19.00        # $19/user/month
+    pricing_model: subscription
+    provider: aws
+
+# ==============================================================================
+# Google AI Models (PaLM, Gemini)
+# ==============================================================================
+google_models:
+  gemini-pro:
+    input_price_per_mtok: 0.50     # $0.50 per million input tokens
+    output_price_per_mtok: 1.50    # $1.50 per million output tokens
+    provider: google
+    model_family: gemini
+
+  gemini-ultra:
+    input_price_per_mtok: 10.00    # Estimated pricing
+    output_price_per_mtok: 30.00
+    provider: google
+    model_family: gemini
+
+  palm-2:
+    input_price_per_mtok: 0.25
+    output_price_per_mtok: 0.50
+    provider: google
+    model_family: palm
+
+# ==============================================================================
+# Fallback/Default Pricing
+# ==============================================================================
+default_pricing:
+  unknown_model:
+    input_price_per_mtok: 1.00     # Conservative estimate for unknown models
+    output_price_per_mtok: 2.00
+    provider: unknown
+    model_family: unknown
+
+# ==============================================================================
+# Cost Calculation Rules
+# ==============================================================================
+calculation_rules:
+  # How to calculate costs when actual pricing data is not available
+  estimation_method: hybrid  # "actual" (from API) | "estimated" (from this table) | "hybrid" (prefer actual, fallback to estimate)
+
+  # Rounding precision for cost calculations
+  precision_decimals: 4  # $0.0001 precision
+
+  # Currency
+  currency: USD
+
+  # Token counting method
+  token_counting:
+    # For tools that don't provide exact token counts
+    estimate_chars_per_token: 4  # Rough estimate: 4 characters ≈ 1 token
+
+    # Subscription cost amortization
+    subscription_allocation:
+      # How to allocate monthly subscription costs to individual requests
+      method: per_request  # "per_request" | "per_hour" | "per_day"
+      # If per_request: divide monthly cost by estimated requests/month
+      estimated_requests_per_month: 10000
+
+# ==============================================================================
+# Cost Alert Thresholds
+# ==============================================================================
+alert_thresholds:
+  # Per-user daily spending alerts
+  user_daily_high: 50.00     # Alert if user spends >$50/day
+  user_daily_extreme: 100.00 # Critical alert if user spends >$100/day
+
+  # Per-project daily spending alerts
+  project_daily_high: 200.00     # Alert if project spends >$200/day
+  project_daily_extreme: 500.00  # Critical alert if project spends >$500/day
+
+  # Total org daily spending alerts
+  org_daily_high: 1000.00        # Alert if org spends >$1000/day
+  org_daily_extreme: 2500.00     # Critical alert if org spends >$2500/day
+
+# ==============================================================================
+# Cost Optimization Recommendations
+# ==============================================================================
+optimization_rules:
+  # Suggest model downgrades when cheaper models might work
+  suggest_downgrade:
+    enabled: true
+    conditions:
+      - completion_length_tokens: 500  # If completions are short (<500 tokens)
+        suggestion: "Consider using a smaller model (e.g., Haiku instead of Opus)"
+      - error_rate_percent: 5          # If error rate is low (<5%)
+        suggestion: "Model is working well, consider testing a cheaper alternative"
+
+  # Detect wasteful usage patterns
+  detect_waste:
+    enabled: true
+    patterns:
+      - repeated_identical_prompts:
+          threshold_count: 10  # Same prompt >10 times
+          suggestion: "Consider caching responses or refactoring code"
+      - very_long_inputs:
+          threshold_tokens: 50000  # Input >50k tokens
+          suggestion: "Consider chunking or summarizing input to reduce costs"
+
+# ==============================================================================
+# Update History
+# ==============================================================================
+# This pricing table should be updated regularly as providers change pricing
+# Recommended: Monthly review of pricing
+#
+# Update Log:
+# - 2025-01-07: Initial pricing table created with current rates
+# - [Add future updates here]
+#
+# Sources:
+# - Anthropic: https://www.anthropic.com/pricing
+# - OpenAI: https://openai.com/pricing
+# - GitHub: https://github.com/features/copilot
+# - AWS: https://aws.amazon.com/codewhisperer/pricing/
+# - Google: https://ai.google.dev/pricing

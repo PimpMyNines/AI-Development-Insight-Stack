@@ -4,9 +4,9 @@
 apiVersion: 1
 
 providers:
-  - name: 'Claude Code Telemetry'
+  - name: 'AI Development Insights'
     orgId: 1
-    folder: 'Claude Code'
+    folder: 'AI Dev Tools'
     type: file
     disableDeletion: false
     updateIntervalSeconds: 10

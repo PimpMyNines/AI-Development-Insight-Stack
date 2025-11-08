@@ -167,7 +167,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (type) (claude_code_claude_code_token_usage_tokens_total)",
+          "expr": "sum by (type) (ai_dev_insight_token_usage_tokens_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "legendFormat": "{{type}}",
           "refId": "A"
         }
@@ -258,7 +258,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (model) (claude_code_claude_code_cost_usage_USD_total)",
+          "expr": "sum by (model) (ai_dev_insight_cost_usage_USD_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "legendFormat": "{{model}}",
           "refId": "A"
         }
@@ -328,7 +328,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (model) (claude_code_claude_code_cost_usage_USD_total)",
+          "expr": "sum by (model) (ai_dev_insight_cost_usage_USD_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "legendFormat": "{{model}}",
           "refId": "A"
         }
@@ -419,7 +419,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (model) (claude_code_claude_code_token_usage_tokens_total)",
+          "expr": "sum by (model) (ai_dev_insight_token_usage_tokens_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "legendFormat": "{{model}}",
           "refId": "A"
         }
@@ -490,7 +490,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(claude_code_claude_code_token_usage_tokens_total{type=\"cacheRead\"})",
+          "expr": "sum(ai_dev_insight_token_usage_tokens_total{type=\"cacheRead\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "legendFormat": "Cache Hit",
           "refId": "A"
         },
@@ -499,12 +499,83 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(claude_code_claude_code_token_usage_tokens_total{type=\"input\"})",
+          "expr": "sum(ai_dev_insight_token_usage_tokens_total{type=\"input\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "legendFormat": "Fresh Input",
           "refId": "B"
         }
       ],
       "title": "Cache Efficiency (Input vs Cache)",
+      "type": "piechart"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "tooltip": false,
+              "viz": false,
+              "legend": false
+            }
+          },
+          "mappings": [],
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 28
+      },
+      "id": 8,
+      "options": {
+        "displayLabels": [
+          "percent",
+          "name"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "pieType": "pie",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "11.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by(ai_tool_name) (increase(ai_dev_insight_request_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}[24h]))",
+          "legendFormat": "{{ai_tool_name}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Tool Distribution (24h)",
       "type": "piechart"
     },
     {
@@ -567,7 +638,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 28
+        "y": 37
       },
       "id": 6,
       "options": {
@@ -595,7 +666,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (model, type) (claude_code_claude_code_token_usage_tokens_total)",
+          "expr": "sum by (model, type) (ai_dev_insight_token_usage_tokens_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "format": "table",
           "instant": true,
           "refId": "A"
@@ -605,7 +676,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (model) (claude_code_claude_code_cost_usage_USD_total)",
+          "expr": "sum by (model) (ai_dev_insight_cost_usage_USD_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "format": "table",
           "instant": true,
           "refId": "B"
@@ -650,12 +721,83 @@
   "schemaVersion": 38,
   "style": "dark",
   "tags": [
-    "claude-code",
+    "ai-tools",
+    "multi-tool",
     "tokens",
     "cost"
   ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "allValue": ".*",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(ai_dev_insight_request_total, ai_tool_name)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "AI Tool",
+        "multi": true,
+        "name": "tool",
+        "options": [],
+        "query": {
+          "query": "label_values(ai_dev_insight_request_total, ai_tool_name)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(ai_dev_insight_request_total, user_id)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "User",
+        "multi": true,
+        "name": "user",
+        "options": [],
+        "query": {
+          "query": "label_values(ai_dev_insight_request_total, user_id)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(ai_dev_insight_request_total, project_name)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Project",
+        "multi": true,
+        "name": "project",
+        "options": [],
+        "query": {
+          "query": "label_values(ai_dev_insight_request_total, project_name)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
   },
   "time": {
     "from": "now-24h",
@@ -663,8 +805,9 @@
   },
   "timepicker": {},
   "timezone": "",
-  "title": "Claude Code - Token & Cost Analysis",
-  "uid": "claude-code-tokens",
+  "title": "AI Development - Token & Cost Analysis",
+  "description": "Detailed analysis of token usage and costs across multiple AI development tools with breakdowns by model, type, and efficiency metrics",
+  "uid": "ai-dev-tokens",
   "version": 1,
   "weekStart": ""
 }

@@ -11,7 +11,7 @@ services:
     environment:
       - ENVIRONMENT=${ENVIRONMENT:-development}
     volumes:
-      - ./otel/collector-config.yaml:/etc/otelcol/config.yaml:ro
+      - ../configs/otel/collector-config.yaml:/etc/otelcol/config.yaml:ro
     depends_on:
       - prometheus
       - loki
@@ -35,7 +35,7 @@ services:
     ports:
       - "9090:9090"
     volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../configs/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prom_data:/prometheus
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9090/-/healthy"]
@@ -50,7 +50,7 @@ services:
     ports:
       - "3100:3100"
     volumes:
-      - ./loki/local-config.yaml:/etc/loki/local-config.yaml:ro
+      - ../configs/loki/local-config.yaml:/etc/loki/local-config.yaml:ro
       - loki_data:/loki
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3100/ready"]
@@ -68,7 +68,7 @@ services:
       - "3200:3200"   # Tempo query API
       - "4319:4317"   # Optional extra port if you want to test direct OTLP -> Tempo
     volumes:
-      - ./tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - ../configs/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
       - tempo_data:/var/tempo
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3200/ready"]
@@ -88,9 +88,9 @@ services:
       - GF_INSTALL_PLUGINS=grafana-clock-panel
     volumes:
       - grafana_data:/var/lib/grafana
-      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
-      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
-      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ../configs/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ../configs/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ../configs/grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       - prometheus
       - loki
