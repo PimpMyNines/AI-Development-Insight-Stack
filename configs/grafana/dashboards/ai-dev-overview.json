@@ -73,7 +73,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count(count by (session_id) (ai_dev_insight_active_time_seconds_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}))",
+          "expr": "count(count by (session_id) ({__name__=~\"ai_dev_insight_.*_active_time_seconds_total\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}))",
           "refId": "A"
         }
       ],
@@ -139,7 +139,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(ai_dev_insight_cost_usage_USD_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
+          "expr": "sum({__name__=~\"ai_dev_insight_.*_cost_usage_USD_total\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "refId": "A"
         }
       ],
@@ -207,7 +207,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(sum(ai_dev_insight_token_usage_tokens_total{type=\"cacheRead\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}) / (sum(ai_dev_insight_token_usage_tokens_total{type=\"input\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}) + sum(ai_dev_insight_token_usage_tokens_total{type=\"cacheRead\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}))) * 100",
+          "expr": "(sum({__name__=~\"ai_dev_insight_.*_token_usage_tokens_total\", type=\"cacheRead\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}) / (sum({__name__=~\"ai_dev_insight_.*_token_usage_tokens_total\", type=\"input\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}) + sum({__name__=~\"ai_dev_insight_.*_token_usage_tokens_total\", type=\"cacheRead\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}))) * 100",
           "refId": "A"
         }
       ],
@@ -265,7 +265,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(ai_dev_insight_active_time_seconds_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
+          "expr": "sum({__name__=~\"ai_dev_insight_.*_active_time_seconds_total\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "refId": "A"
         }
       ],
@@ -335,7 +335,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by(ai_tool_name) (increase(ai_dev_insight_request_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}[24h]))",
+          "expr": "sum by(ai_tool_name) (increase({__name__=~\"ai_dev_insight_.*_request_total\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"}[24h]))",
           "legendFormat": "{{ai_tool_name}}",
           "refId": "A"
         }
@@ -426,7 +426,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (type) (ai_dev_insight_token_usage_tokens_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
+          "expr": "sum by (type) ({__name__=~\"ai_dev_insight_.*_token_usage_tokens_total\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "legendFormat": "{{type}}",
           "refId": "A"
         }
@@ -495,7 +495,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (model) (ai_dev_insight_token_usage_tokens_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
+          "expr": "sum by (model) ({__name__=~\"ai_dev_insight_.*_token_usage_tokens_total\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "legendFormat": "{{model}}",
           "refId": "A"
         }
@@ -603,7 +603,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (session_id, terminal_type) (ai_dev_insight_cost_usage_USD_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
+          "expr": "sum by (session_id, terminal_type) ({__name__=~\"ai_dev_insight_.*_cost_usage_USD_total\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "format": "table",
           "instant": true,
           "refId": "A"
@@ -613,7 +613,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (session_id) (ai_dev_insight_token_usage_tokens_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
+          "expr": "sum by (session_id) ({__name__=~\"ai_dev_insight_.*_token_usage_tokens_total\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "format": "table",
           "instant": true,
           "refId": "B"
@@ -623,7 +623,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (session_id) (ai_dev_insight_active_time_seconds_total{ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
+          "expr": "sum by (session_id) ({__name__=~\"ai_dev_insight_.*_active_time_seconds_total\", ai_tool_name=~\"$tool\", user_id=~\"$user\", project_name=~\"$project\"})",
           "format": "table",
           "instant": true,
           "refId": "C"
@@ -682,7 +682,7 @@
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "definition": "label_values(ai_dev_insight_request_total, ai_tool_name)",
+        "definition": "label_values({__name__=~\"ai_dev_insight_.*\"}, ai_tool_name)",
         "hide": 0,
         "includeAll": true,
         "label": "AI Tool",
@@ -690,7 +690,7 @@
         "name": "tool",
         "options": [],
         "query": {
-          "query": "label_values(ai_dev_insight_request_total, ai_tool_name)",
+          "query": "label_values({__name__=~\"ai_dev_insight_.*\"}, ai_tool_name)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 1,
@@ -705,7 +705,7 @@
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "definition": "label_values(ai_dev_insight_request_total, user_id)",
+        "definition": "label_values({__name__=~\"ai_dev_insight_.*\"}, user_id)",
         "hide": 0,
         "includeAll": true,
         "label": "User",
@@ -713,7 +713,7 @@
         "name": "user",
         "options": [],
         "query": {
-          "query": "label_values(ai_dev_insight_request_total, user_id)",
+          "query": "label_values({__name__=~\"ai_dev_insight_.*\"}, user_id)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 1,
@@ -728,7 +728,7 @@
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "definition": "label_values(ai_dev_insight_request_total, project_name)",
+        "definition": "label_values({__name__=~\"ai_dev_insight_.*\"}, project_name)",
         "hide": 0,
         "includeAll": true,
         "label": "Project",
@@ -736,7 +736,7 @@
         "name": "project",
         "options": [],
         "query": {
-          "query": "label_values(ai_dev_insight_request_total, project_name)",
+          "query": "label_values({__name__=~\"ai_dev_insight_.*\"}, project_name)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 1,
