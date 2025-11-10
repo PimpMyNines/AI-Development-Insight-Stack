@@ -31,6 +31,11 @@ processors:
         value: ${env:ENVIRONMENT}
         action: upsert
 
+      # Loki label hint - tells Loki exporter which resource attributes to use as labels
+      - key: loki.resource.labels
+        value: deployment.environment, ai.tool.name, ai.tool.provider, user.id, project.name
+        action: insert
+
   # Attributes processor - enrichment and standardization
   attributes:
     actions:
@@ -87,18 +92,20 @@ processors:
   # Transform processor - advanced attribute manipulation and cost calculation
   transform:
     error_mode: ignore  # Don't fail pipeline on transform errors
-    metric_statements:
-      # Calculate total tokens if not provided
-      - context: metric
-        statements:
-          - set(attributes["ai.cost.total_tokens"], attributes["ai.cost.input_tokens"] + attributes["ai.cost.output_tokens"]) where attributes["ai.cost.input_tokens"] != nil and attributes["ai.cost.output_tokens"] != nil and attributes["ai.cost.total_tokens"] == nil
-
-      # Derive tool provider from tool name for common tools
-      - context: metric
-        statements:
-          - set(attributes["ai.tool.provider"], "anthropic") where attributes["ai.tool.name"] == "claude-code" and attributes["ai.tool.provider"] == nil
-          - set(attributes["ai.tool.provider"], "github") where attributes["ai.tool.name"] == "github-copilot" and attributes["ai.tool.provider"] == nil
-          - set(attributes["ai.tool.provider"], "openai") where (attributes["ai.tool.name"] == "openai-codex" or attributes["ai.tool.name"] == "chatgpt") and attributes["ai.tool.provider"] == nil
+    # NOTE: metric_statements disabled - OTTL syntax for metric attributes requires resource.attributes path
+    # Cost calculation and provider derivation handled in attributes processor and trace/log statements
+    # metric_statements:
+    #   # Calculate total tokens if not provided
+    #   - context: metric
+    #     statements:
+    #       - set(attributes["ai.cost.total_tokens"], attributes["ai.cost.input_tokens"] + attributes["ai.cost.output_tokens"]) where attributes["ai.cost.input_tokens"] != nil and attributes["ai.cost.output_tokens"] != nil and attributes["ai.cost.total_tokens"] == nil
+    #
+    #   # Derive tool provider from tool name for common tools
+    #   - context: metric
+    #     statements:
+    #       - set(attributes["ai.tool.provider"], "anthropic") where attributes["ai.tool.name"] == "claude-code" and attributes["ai.tool.provider"] == nil
+    #       - set(attributes["ai.tool.provider"], "github") where attributes["ai.tool.name"] == "github-copilot" and attributes["ai.tool.provider"] == nil
+    #       - set(attributes["ai.tool.provider"], "openai") where (attributes["ai.tool.name"] == "openai-codex" or attributes["ai.tool.name"] == "chatgpt") and attributes["ai.tool.provider"] == nil
 
     trace_statements:
       # Add tool provider to traces
@@ -140,29 +147,25 @@ exporters:
   prometheus:
     endpoint: "0.0.0.0:9464"
     namespace: ai_dev_insight  # Updated namespace for multi-tool support
-    const_labels:
-      environment: ${env:ENVIRONMENT}
-      stack_version: "1.0.0"
+    # const_labels removed to avoid duplicate label conflicts with metric attributes
+    # environment and other attributes are already available via metric labels
+    # const_labels:
+    #   environment: ${env:ENVIRONMENT}
+    #   stack_version: "1.0.0"
     # Enable metric suffixes for better Prometheus compatibility
     add_metric_suffixes: true
     # Resource attributes to add as metric labels
+    # DISABLED: Causes duplicate label conflicts with metric-level labels (model, completion_type, etc.)
     resource_to_telemetry_conversion:
-      enabled: true
+      enabled: false
 
   # Loki exporter - sends logs to Loki
   loki:
     endpoint: "http://loki:3100/loki/api/v1/push"
-    labels:
-      # Static labels
-      environment: ${env:ENVIRONMENT}
-      # Dynamic labels from attributes
-      resource:
-        ai.tool.name: "tool"
-        ai.tool.provider: "provider"
-        user.id: "user"
-        project.name: "project"
-    # Tenant ID for multi-tenancy (optional)
-    # tenant_id: "team-a"
+    # Label mapping is configured via processor hints (see loki.resource.labels in resource processor)
+    # Tenant ID for multi-tenancy (optional via X-Scope-OrgID header)
+    # headers:
+    #   X-Scope-OrgID: "team-a"
 
   # Tempo exporter - sends traces to Tempo
   otlp/tempo:
